@@ -5,14 +5,14 @@ import pysbd
 from lingua import LanguageDetectorBuilder
 
 class TextPreparer:
-    def __init__(self, tokenizer, chunk_size: int = 256, overlap: int = 50):
+    def __init__(self, tokenizer, chunk_size: int = 256, overlap_size: int = 50):
         if chunk_size <= 0: 
             raise ValueError("chunk size must be > 0")
-        if overlap >= chunk_size or overlap < 0: 
+        if overlap_size >= chunk_size or overlap_size < 0: 
             raise ValueError("overlap must be < chunk_size and >= 0")
         self.tokenizer = tokenizer
         self.chunk_size = chunk_size
-        self.overlap = overlap
+        self.overlap_size = overlap_size
         self.language_detector = LanguageDetectorBuilder.from_all_languages().build()
 
     def detect_language(self, blocks: list[dict]) -> str:
@@ -23,6 +23,20 @@ class TextPreparer:
             raise ValueError("Could not detect document language")
 
         return language.iso_code_639_1.name.lower()
+
+    def is_heading(self, block: dict, len_block_tokens: int) -> bool:
+        if len_block_tokens <= 30:
+            if re.match(r"^\d+(?:\.\d+)*\s+", block["text"]):
+                if block["text"].isupper():
+                    return True
+
+        return False
+
+    def get_heading_level(self, block: dict, len_block_tokens: int) -> int | None:
+        if not self.is_heading(block, len_block_tokens):
+            return None
+        match = re.match(r"^(\d+(?:\.\d+)*)\s+", block["text"]) # ищем номер раздела (например 5.1)
+        return match.group(1).count(".") + 1
 
     def clean_text(self, text: str) -> str:
         text = unicodedata.normalize("NFKC", text)
@@ -52,102 +66,184 @@ class TextPreparer:
 
             return results
 
-    def split_long_block(self, segmenter, block: dict) -> list[dict]:
+    def get_overlap_text(self, segmenter, chunk: dict) -> str:
+        if self.overlap_size == 0:
+            return ""
+        section = chunk["section"]
+        body = chunk["text"].removeprefix(f"{section}\n\n") if section else chunk["text"]
+        sentences = segmenter.segment(body)
+        overlap_sentences = []
+        
+        for sentence in sentences[::-1]:
+            candidate_sentences = [sentence.strip()] + overlap_sentences
+            candidate = " ".join(candidate_sentences)
+            if len(self.tokenizer.encode(candidate, add_special_tokens=False)) <= self.overlap_size:
+                overlap_sentences = candidate_sentences
+            else:
+                break
+        if overlap_sentences:
+            overlap_text = " ".join(overlap_sentences)
+        else:
+            token_ids = self.tokenizer.encode(body, add_special_tokens=False)
+            tail = token_ids[-self.overlap_size:]
+            
+            while tail:
+                overlap_text = self.tokenizer.decode(tail)
+                if len(self.tokenizer.encode(overlap_text, add_special_tokens=False)) <= self.overlap_size:
+                    break
+                tail = tail[1:]
+        
+        return overlap_text
 
-        def add_to_results(results, current_block):
+    def add_overlap(self, segmenter, chunks: list[dict]) -> list[dict]:
+        results = []
+
+        for i, chunk in enumerate(chunks):
+            if i == 0:
+                results.append(chunk.copy())
+                continue
+            previous = chunks[i - 1]
+            if previous["page"] == chunk["page"] and (previous["section_path"] == chunk["section_path"]):
+                overlap_text = self.get_overlap_text(segmenter, previous)
+                section = chunk["section"]
+                body = chunk["text"].removeprefix(f"{section}\n\n") if section else chunk["text"]
+                parts = []
+                if section:
+                    parts.append(section)
+                if overlap_text:
+                    parts.append(overlap_text)
+                parts.append(body)
+                text = "\n\n".join(parts)
+                results.append({
+                    "page": chunk["page"],
+                    "section": section,
+                    "section_path": chunk["section_path"].copy(),
+                    "text": text
+                })
+            else:
+                results.append(chunk.copy())
+
+        return results
+
+    def split_long_block(self, segmenter, block: dict, section_path: list[str]) -> list[dict]:
+
+        def add_to_results(results, current_block, section_path):
+            section = section_path[-1] if section_path else None
+            text = " ".join(current_block)
+            if section:
+                text = f"{section}\n\n{text}"
+
             results.append({
                 "page": block["page"],
-                "text": " ".join(current_block)
+                "section": section,
+                "section_path": section_path.copy(),
+                "text": text
             })
 
         sentences = segmenter.segment(block["text"])
         results = []
         current_block = []
         count_tokens = 0
+        section = section_path[-1] if section_path else None
+        len_section_path = (len(self.tokenizer.encode(f"{section}\n\n", add_special_tokens=False)) if section else 0)
+        text_budget = self.chunk_size - len_section_path - self.overlap_size
+        if text_budget <= 0:
+            raise ValueError("No token budget for text")
+            
         for sentence in sentences:
             token_ids = self.tokenizer.encode(sentence, add_special_tokens=False)
             len_sentence = len(token_ids)
-            if len_sentence > self.chunk_size:
+            if len_sentence > text_budget:
                 if current_block:
-                    add_to_results(results, current_block)
+                    add_to_results(results, current_block, section_path)
                     current_block = []
                     count_tokens = 0
-                for i in range(0, len_sentence, self.chunk_size):
-                    part_ids = token_ids[i : i + self.chunk_size]
+                for i in range(0, len_sentence, text_budget):
+                    part_ids = token_ids[i : i + text_budget]
                     part_text = self.tokenizer.decode(part_ids)
-                    add_to_results(results, [part_text])
+                    add_to_results(results, [part_text], section_path)
             else:
-                if count_tokens + len_sentence > self.chunk_size:
-                    add_to_results(results, current_block)
+                if count_tokens + len_sentence > text_budget:
+                    add_to_results(results, current_block, section_path)
                     current_block = [sentence]
                     count_tokens = len_sentence
                 else:
                     current_block.append(sentence)
                     count_tokens += len_sentence
         if current_block:
-            add_to_results(results, current_block)
+            add_to_results(results, current_block, section_path)
 
         return results
 
     def chunk_blocks(self, segmenter, blocks: list[dict]) -> list[dict]:
         
-        def add_to_results(results: list[dict], current_blocks: list[dict]):
+        def add_to_results(results: list[dict], current_blocks: list[dict], section_path):
             text = "\n\n".join(current_block["text"] for current_block in current_blocks)
+            section = section_path[-1] if section_path else None
+            if section:
+                text = f"{section}\n\n{text}"
+            
             results.append({
                 "page": current_blocks[0]["page"],
+                "section": section,
+                "section_path": section_path.copy(),
                 "text": text
             })
         
         results = []
         current_blocks = []
+        section_path = []
         len_tokens = 0
+        
         for block in blocks:
+            section = section_path[-1] if section_path else None
+            len_section_path = (len(self.tokenizer.encode(f"{section}\n\n", add_special_tokens=False)) if section else 0)
+            text_budget = self.chunk_size - len_section_path - self.overlap_size
+            if text_budget <= 0:
+                raise ValueError("No token budget for text")
             len_block_tokens = len(self.tokenizer.encode(block["text"], add_special_tokens=False))
-            if len_block_tokens > self.chunk_size:
+            if self.is_heading(block, len_block_tokens):    # обработка случая когда блок это заголовок
                 if current_blocks:
-                    add_to_results(results, current_blocks)
+                    add_to_results(results, current_blocks, section_path)
                     current_blocks = []
                     len_tokens = 0
-                block_results = self.split_long_block(segmenter, block)
+                level = self.get_heading_level(block, len_block_tokens)
+                section_path = section_path[:level - 1] + [block["text"]]
+                continue
+            if len_block_tokens > text_budget:
+                if current_blocks:
+                    add_to_results(results, current_blocks, section_path)
+                    current_blocks = []
+                    len_tokens = 0
+                block_results = self.split_long_block(segmenter, block, section_path)
                 results.extend(block_results)
                 continue
             if current_blocks and (block["page"] != current_blocks[0]["page"]):
-                add_to_results(results, current_blocks)
+                add_to_results(results, current_blocks, section_path)
                 current_blocks = []
                 len_tokens = len_block_tokens
             else:
                 len_tokens += len_block_tokens
-            if len_tokens <= self.chunk_size:
+            if len_tokens <= text_budget:
                 current_blocks.append(block)
             else:
                 if current_blocks:
-                    add_to_results(results, current_blocks)
+                    add_to_results(results, current_blocks, section_path)
                 current_blocks = []
                 len_tokens = len_block_tokens
                 current_blocks.append(block)
         if current_blocks:
-            add_to_results(results, current_blocks)
+            add_to_results(results, current_blocks, section_path)
 
         return results
 
-    # def chunk_text_by_tokens(self, pages):
-    #     chunks = []
-    #     for page in pages:
-    #         token_ids = self.tokenizer.encode(page["text"], add_special_tokens=False, truncation=False)
-    #         begin = 0
-    #         while begin < len(token_ids):
-    #             chunk = {"page": page["page"],
-    #                      "text": self.tokenizer.decode(token_ids[begin: begin + self.chunk_size])}
-    #             chunks.append(chunk)
-    #             if begin + self.chunk_size >= len(token_ids):
-    #                 break
-    #             begin += self.chunk_size - self.overlap
-
-    #     return chunks
-
     def prepare(self, pdf_path: str) -> list[dict]:
-        pages = self.extract_text(pdf_path)
-        chunks = self.chunk_text_by_tokens(pages)
+        blocks = self.extract_blocks(pdf_path)
+        language = self.detect_language(blocks)
+        segmenter = pysbd.Segmenter(language, clean=False)
+        chunks = self.chunk_blocks(segmenter, blocks)
+        chunks = self.add_overlap(segmenter, chunks)
+
         return chunks
 
 if __name__ == "__main__":
@@ -155,19 +251,4 @@ if __name__ == "__main__":
 
     tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_files_only=True)
     prep = TextPreparer(tokenizer)
-    blocks = prep.extract_blocks("docs/document.pdf")
-    language = prep.detect_language(blocks)
-    segmenter = pysbd.Segmenter(language, clean=False)
-    chunks = prep.chunk_blocks(segmenter, blocks)
-
-    lengths = [
-        len(prep.tokenizer.encode(
-            chunk["text"],
-            add_special_tokens=False
-        ))
-        for chunk in chunks
-    ]
-
-    print("Total chunks:", len(chunks))
-    print("Max tokens:", max(lengths))
-    print("Oversized chunks:", sum(n > prep.chunk_size for n in lengths))
+    chunks = prep.prepare("docs/document.pdf")
