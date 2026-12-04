@@ -24,6 +24,15 @@ def reciprocal_rank(retrieved_ids: list[int], relevant_ids: list[int], k: int) -
 
     return 0
 
+def hit_at_k(retrieved_ids: list[int], relevant_ids: list[int], k: int) -> float:
+    if k <= 0:
+        raise ValueError("k must be > 0")
+    if not relevant_ids:
+        raise ValueError("no relevant ids were found")
+    if set(retrieved_ids[:k]) & set(relevant_ids):
+        return 1
+    return 0
+
 def evaluate(test_cases: list[dict], k: int = 3) -> dict:
     if not test_cases:
         raise ValueError("test_cases empty")
@@ -31,12 +40,19 @@ def evaluate(test_cases: list[dict], k: int = 3) -> dict:
     n = len(test_cases)
     recalls = 0
     rrs = 0
+    hits = 0
 
     for case in test_cases:
         recalls += (recall_at_k(case["retrieved_ids"], case["relevant_ids"], k))
         rrs += (reciprocal_rank(case["retrieved_ids"], case["relevant_ids"], k))
-        
-    return {f"mean_recall_at_{k}": recalls / n, f"mrr@{k}": rrs / n}
+        hits += (hit_at_k(case["retrieved_ids"], case["relevant_ids"], k))
+    
+    return {f"mean_recall_at_{k}": recalls / n, f"mrr@{k}": rrs / n, f"hit_rate@{k}": hits / n}
+
+def build_test_cases(
+    ground_truth: list[dict],
+    retrieval_results: list[dict]
+) -> list[dict]:
 
 
 if __name__ == "__main__":

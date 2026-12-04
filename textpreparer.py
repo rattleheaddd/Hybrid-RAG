@@ -86,12 +86,13 @@ class TextPreparer:
         else:
             token_ids = self.tokenizer.encode(body, add_special_tokens=False)
             tail = token_ids[-self.overlap_size:]
-            
             while tail:
                 overlap_text = self.tokenizer.decode(tail)
                 if len(self.tokenizer.encode(overlap_text, add_special_tokens=False)) <= self.overlap_size:
-                    break
+                    return overlap_text
                 tail = tail[1:]
+
+            return ""
         
         return overlap_text
 
@@ -114,6 +115,18 @@ class TextPreparer:
                     parts.append(overlap_text)
                 parts.append(body)
                 text = "\n\n".join(parts)
+                actual_tokens = len(
+                    self.tokenizer.encode(
+                        text,
+                        add_special_tokens=False
+                    )
+                )
+
+                if actual_tokens > self.chunk_size:
+                    print(
+                        f"Chunk exceeds limit: "
+                        f"{actual_tokens} > {self.chunk_size}"
+                    )
                 results.append({
                     "page": chunk["page"],
                     "section": section,
@@ -240,7 +253,10 @@ class TextPreparer:
     def prepare(self, pdf_path: str) -> list[dict]:
         blocks = self.extract_blocks(pdf_path)
         language = self.detect_language(blocks)
-        segmenter = pysbd.Segmenter(language, clean=False)
+        try:
+            segmenter = pysbd.Segmenter(language, clean=False)
+        except ValueError as e:
+            raise ValueError(f"Unsupported language: {language}") from e
         chunks = self.chunk_blocks(segmenter, blocks)
         chunks = self.add_overlap(segmenter, chunks)
 
@@ -249,6 +265,6 @@ class TextPreparer:
 if __name__ == "__main__":
     from transformers import AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_files_only=True)
+    tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_Files_only=True)
     prep = TextPreparer(tokenizer)
     chunks = prep.prepare("docs/document.pdf")

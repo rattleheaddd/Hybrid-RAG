@@ -1,0 +1,698 @@
+[
+  {
+    "question": "What is LayoutLM and how does it work?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      5,
+      6,
+      13
+    ],
+    "reference_answer": "LayoutLM is a general pre-trained document model combining text and 2-D layout. The survey describes image embeddings as well, while clarifying that visual information was not introduced in original LayoutLM pre-training. It uses masked visual-language modeling and optional multi-label document classification.",
+    "evidence": [
+      {
+        "page": 5,
+        "text": "To leverage the layout and visual information, Xu et al. (2020) propose a general document pretraining model LayoutLM (Xu et al., 2020), as shown in Figure 4. Two new embedding layers, 2-D position embedding and image embedding are added on the basis of the existing pre-trained model, so that the document structure and visual information can be effectively combined."
+      },
+      {
+        "page": 5,
+        "text": "Specifically, according to the text bounding boxes obtained by OCR, the algorithm first gets the coordinates of the text in the document. After converting the corresponding coordinates into virtual coordinates, the model calculates the representation of the coordinates corresponding to the four embedding sublayers of x, y, w, and h. The final 2-D position embedding is the sum of the embedding of the four sub-layers."
+      },
+      {
+        "page": 6,
+        "text": "During pre-training, the model randomly masks some of the input tokens but keeps the 2-D position embeddings and other text embeddings. The model is then trained to predict the masked tokens given the context."
+      },
+      {
+        "page": 6,
+        "text": "As the IIT-CDIP Test Collection includes multiple tags for each document image, the model also uses a Multi-label Document Classification (MDC) loss during the pre-training phase. Given a set of scanned documents, the model uses the document tags to supervise the pre-training process so that the model can cluster the knowledge from different domains and generate better document-level representation. Since the MDC loss needs the label for each document image that may not exist for larger datasets, it is optional during the pre-training"
+      },
+      {
+        "page": 13,
+        "text": "LayoutLM does not introduce document visual information in the pre-training process, so the accuracy is not satisfactory on tasks that require strong visual perception such as DocVQA. In response to this problem, LayoutLMv2 (Xu et al., 2021a) integrates visual information into the pre-training process, which greatly improves the visual understanding capability."
+      }
+    ]
+  },
+  {
+    "question": "How are graph neural networks used in document understanding?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      4,
+      12
+    ],
+    "reference_answer": "GNNs represent text blocks as nodes and relations as edges, using spatial and textual features to extract structured information from documents.",
+    "evidence": [
+      {
+        "page": 4,
+        "text": "As shown in Figure 3, each image is passed through the OCR system to obtain a set of text blocks, each of which contains information about its coordinates in the image with the text content. This work constitutes this set of text blocks as a fully connected directed graph, i.e., each text block constitutes a node, and each node is connected to all other nodes."
+      },
+      {
+        "page": 12,
+        "text": "The text fragments in a document are considered as nodes in the graph, while the relationship between the text fragments can be modeled as edges, so that the entire document can be represented as a graph network."
+      },
+      {
+        "page": 4,
+        "text": "The initial features of the nodes are obtained from the text content of the text blocks by Bi-LSTM encoding. The initial features of the edges are the relative distance between the neighboring text blocks and the current text block and the aspect ratio of these two text blocks."
+      },
+      {
+        "page": 12,
+        "text": "Hwang et al. (2020) model the document as a directed graph and extract information from the document through dependency analysis. Riba et al. (2019) use a GNN model to extract tabular information from the invoices. Wei et al. (2020) use Graph Convolutional Networks (GCN) to model the text layout based on the output of the pre-trained models, which improves information extraction. Cheng et al. (2020) achieves better performance in few-shot learning by representing the document as a graph structure and using a graph-based attention mechanism and a CRF model. The PICK (Yu et al., 2021) model introduces a graph that can be learned based on nodes to represent documents, and achieved better performance in receipt understanding."
+      }
+    ]
+  },
+  {
+    "question": "Which datasets are used for document layout analysis?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      4,
+      7,
+      10,
+      11
+    ],
+    "reference_answer": "Examples include ICDAR 2013/2019/2021, UNLV, Marmot, PubTabNet, PubLayNet, TableBank, DocBank, TNCR, TabLeX, PubTables, IIIT-AR-13K, and ReadingBank.",
+    "evidence": [
+      {
+        "page": 7,
+        "text": "Document Layout Analysis ICDAR 2013 En G ̈obel et al. (2013) ICDAR 2019 En Gao et al. (2019) ICDAR 2021 En Yepes et al. (2021) UNLV En Shahab et al. (2010) Marmot Zh/En Fang et al. (2012) PubTabNet En Zhong et al. (2019a) PubLayNet En Zhong et al. (2019b) TableBank En Li et al. (2020a) DocBank En Li et al. (2020b) TNCR En Abdallah et al. (2021) TabLeX En Desai et al. (2021) PubTables En Smock et al. (2021) IIIT-AR-13K En Mondal et al. (2020) ReadingBank En Wang et al. (2021b)"
+      },
+      {
+        "page": 4,
+        "text": "With large-scale weakly supervised document layout analysis datasets such as PubLayNet (Zhong et al., 2019b), PubTabNet (Zhong et al., 2019a), TableBank (Li et al., 2020a) and DocBank (Li et al., 2020b)"
+      },
+      {
+        "page": 10,
+        "text": "PubLayNet (Zhong et al., 2019b) is a large-scale document layout analysis dataset. More than 360,000 document images are constructed by automatically parsing PubMed XML files."
+      },
+      {
+        "page": 10,
+        "text": "DocBank (Li et al., 2020b) automatically built an extensible document layout analysis dataset through the correspondence between PDF files and LaTeX files on the arXiv website, and supports both text-based and image-based document layout analysis."
+      },
+      {
+        "page": 10,
+        "text": "IIIT-AR-13K (Mondal et al., 2020) also provided 13,000 manually annotated document images for layout analysis."
+      },
+      {
+        "page": 10,
+        "text": "In recent years, benchmark datasets have emerged for table understanding, including table detection datasets such as Marmot (Fang et al., 2012) and UNLV (Shahab et al., 2010). Meanwhile, the ICDAR conference held several competitions on table detection and recognition, where high-quality table datasets are provided"
+      },
+      {
+        "page": 11,
+        "text": "TableBank (Li et al., 2020a) uses LaTex and Office Word documents to automatically build a large-scale table understanding dataset. PubTabNet (Zhong et al., 2019a) proposes a large-scale table dataset and provides table structure and cell content to assist in table recognition. TNCR (Abdallah et al., 2021) provides the label of the table categories while providing the table boundaries."
+      }
+    ]
+  },
+  {
+    "question": "What is the difference between LayoutLM and LayoutLMv2?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      13,
+      14
+    ],
+    "reference_answer": "LayoutLM pre-trains text and layout; LayoutLMv2 incorporates visual information into pre-training and adds spatial-aware attention, text-image alignment and matching.",
+    "evidence": [
+      {
+        "page": 13,
+        "text": "LayoutLM does not introduce document visual information in the pre-training process, so the accuracy is not satisfactory on tasks that require strong visual perception such as DocVQA. In response to this problem, LayoutLMv2 (Xu et al., 2021a) integrates visual information into the pre-training process, which greatly improves the visual understanding capability."
+      },
+      {
+        "page": 13,
+        "text": "Specifically, LayoutLMv2 introduces a spatial-aware self-attention"
+      },
+      {
+        "page": 14,
+        "text": "mechanism, and uses visual features as part of the input sequence."
+      },
+      {
+        "page": 14,
+        "text": "For the pre-training objectives, LayoutLMv2 proposes “Text-Image Alignment” and “Text-Image Matching” tasks in addition to Masked Visual-Language Modeling."
+      }
+    ]
+  },
+  {
+    "question": "How is OCR used in document information extraction?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      4,
+      5,
+      6,
+      14
+    ],
+    "reference_answer": "OCR recognizes document text and provides text blocks with coordinates/bounding boxes for downstream entity and relation extraction.",
+    "evidence": [
+      {
+        "page": 4,
+        "text": "As shown in Figure 3, each image is passed through the OCR system to obtain a set of text blocks, each of which contains information about its coordinates in the image with the text content. This work constitutes this set of text blocks as a fully connected directed graph, i.e., each text block constitutes a node, and each node is connected to all other nodes."
+      },
+      {
+        "page": 5,
+        "text": "Specifically, according to the text bounding boxes obtained by OCR, the algorithm first gets the coordinates of the text in the document. After converting the corresponding coordinates into virtual coordinates, the model calculates the representation of the coordinates corresponding to the four embedding sublayers of x, y, w, and h. The final 2-D position embedding is the sum of the embedding of the four sub-layers."
+      },
+      {
+        "page": 14,
+        "text": "For a given visually-rich document image, a pre-trained document entity detection model is first used to identify all semantic units in the document through object detection, then OCR is used to recognize the textual information."
+      },
+      {
+        "page": 6,
+        "text": "Given digital-born documents or scanned images, PDF parsing, OCR or other text extraction tools are first used to automatically recognize the textual content, the system needs to answer the natural language questions about the documents by judging the internal logic of the recognized text."
+      }
+    ]
+  },
+  {
+    "question": "What are the two main subtasks of document layout analysis?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      10
+    ],
+    "reference_answer": "Visual analysis detects regions; semantic analysis identifies their types.",
+    "evidence": [
+      {
+        "page": 10,
+        "text": "Document layout analysis includes two main subtasks: visual analysis and semantic analysis (Binmakhashen & Mahmoud, 2019). The main purpose of visual analysis is to detect the structure of the document and determine the boundaries of similar regions. Semantic analysis needs to identify specific document elements, such as headings, paragraphs, tables, etc., for these detected areas."
+      }
+    ]
+  },
+  {
+    "question": "What is visual information extraction in Document AI?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      6,
+      11
+    ],
+    "reference_answer": "Visual information extraction extracts entities and relationships from unstructured visually rich documents, using textual, visual and layout information.",
+    "evidence": [
+      {
+        "page": 6,
+        "text": "Visual Information Extraction This refers to the techniques of extracting entities and their relationships from a large amount of unstructured content in a document. Unlike traditional pure text information extraction, the construction of the document turns the text from a one-dimensional sequential arrangement into a two-dimensional spatial arrangement. This makes text information, visual information and layout information extremely important influencing factors in visual information extraction."
+      },
+      {
+        "page": 11,
+        "text": "Visual information extraction refers to the technology of extracting semantic entities and their relationships from a large number of unstructured visually-rich documents."
+      }
+    ]
+  },
+  {
+    "question": "What is document image classification?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      6,
+      12
+    ],
+    "reference_answer": "It classifies document images into categories such as scientific papers, resumes, invoices and receipts.",
+    "evidence": [
+      {
+        "page": 6,
+        "text": "Document Image Classification This refers to the process of analyzing and identifying document images, while classifying them into different categories such as scientific papers, resumes, invoices, receipts and many others."
+      },
+      {
+        "page": 12,
+        "text": "Document image classification refers to the task of classifying document images that is essential for business digitalization."
+      }
+    ]
+  },
+  {
+    "question": "What is document visual question answering?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      6,
+      12
+    ],
+    "reference_answer": "Document VQA answers questions based on a document image and its content.",
+    "evidence": [
+      {
+        "page": 6,
+        "text": "Given digital-born documents or scanned images, PDF parsing, OCR or other text extraction tools are first used to automatically recognize the textual content, the system needs to answer the natural language questions about the documents by judging the internal logic of the recognized text."
+      },
+      {
+        "page": 12,
+        "text": "Document Visual Question Answering (VQA) is a high-level understanding task for document images. Specifically, given a document image and a related question, the model needs to give the correct answer to the question based on the given image."
+      }
+    ]
+  },
+  {
+    "question": "What is the PubLayNet dataset and how was it constructed?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      10
+    ],
+    "reference_answer": "PubLayNet is a large-scale layout dataset of over 360,000 document images created by parsing PubMed XML files automatically.",
+    "evidence": [
+      {
+        "page": 10,
+        "text": "PubLayNet (Zhong et al., 2019b) is a large-scale document layout analysis dataset. More than 360,000 document images are constructed by automatically parsing PubMed XML files."
+      }
+    ]
+  },
+  {
+    "question": "How was the DocBank dataset created?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      10
+    ],
+    "reference_answer": "DocBank was automatically constructed using correspondence between PDF and LaTeX files on arXiv and supports text- and image-based layout analysis.",
+    "evidence": [
+      {
+        "page": 10,
+        "text": "DocBank (Li et al., 2020b) automatically built an extensible document layout analysis dataset through the correspondence between PDF files and LaTeX files on the arXiv website, and supports both text-based and image-based document layout analysis."
+      }
+    ]
+  },
+  {
+    "question": "What is the purpose of the DocVQA dataset?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      12,
+      13
+    ],
+    "reference_answer": "DocVQA is a benchmark for answering questions about document images, commonly by extracting answer text spans from document text.",
+    "evidence": [
+      {
+        "page": 12,
+        "text": "Document Visual Question Answering (VQA) is a high-level understanding task for document images. Specifically, given a document image and a related question, the model needs to give the correct answer to the question based on the given image. A specific example is shown in Figure 5. VQA for documents first appears in the DocVQA dataset (Mathew et al., 2021b), which contains more than 12,000 documents and corresponding 5,000 questions."
+      },
+      {
+        "page": 13,
+        "text": "For the DocVQA data, most of the answers to questions exist as text fragments in the document text, so mainstream methods have modeled it as the Machine Reading Comprehension (MRC) problem. By providing the model with visual features and document texts, the model extracts text fragments from the given document according to the question as the corresponding answer."
+      }
+    ]
+  },
+  {
+    "question": "What is the difference between visual and semantic layout analysis?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      10
+    ],
+    "reference_answer": "Visual analysis finds the document structure and boundaries; semantic analysis assigns types such as headings, paragraphs and tables to the regions.",
+    "evidence": [
+      {
+        "page": 10,
+        "text": "Document layout analysis includes two main subtasks: visual analysis and semantic analysis (Binmakhashen & Mahmoud, 2019). The main purpose of visual analysis is to detect the structure of the document and determine the boundaries of similar regions. Semantic analysis needs to identify specific document elements, such as headings, paragraphs, tables, etc., for these detected areas."
+      }
+    ]
+  },
+  {
+    "question": "How does LayoutLM incorporate two-dimensional positional information?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      5,
+      6
+    ],
+    "reference_answer": "LayoutLM derives bounding-box coordinates using OCR, represents x, y, width and height with embedding sublayers, and sums them to obtain its 2-D position embedding.",
+    "evidence": [
+      {
+        "page": 5,
+        "text": "Specifically, according to the text bounding boxes obtained by OCR, the algorithm first gets the coordinates of the text in the document. After converting the corresponding coordinates into virtual coordinates, the model calculates the representation of the coordinates corresponding to the four embedding sublayers of x, y, w, and h. The final 2-D position embedding is the sum of the embedding of the four sub-layers."
+      },
+      {
+        "page": 6,
+        "text": "During pre-training, the model randomly masks some of the input tokens but keeps the 2-D position embeddings and other text embeddings. The model is then trained to predict the masked tokens given the context."
+      }
+    ]
+  },
+  {
+    "question": "What is masked visual-language modeling?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      6
+    ],
+    "reference_answer": "Masked visual-language modeling masks text tokens while preserving 2-D position and other text embeddings, and predicts masked tokens from the context.",
+    "evidence": [
+      {
+        "page": 6,
+        "text": "During pre-training, the model randomly masks some of the input tokens but keeps the 2-D position embeddings and other text embeddings. The model is then trained to predict the masked tokens given the context."
+      },
+      {
+        "page": 6,
+        "text": "Inspired by the masked language model, the authors propose the Masked Visual-language Model (MVLM) to learn language representation with the clues of 2-D position embeddings and text embeddings."
+      }
+    ]
+  },
+  {
+    "question": "How does spatial-aware self-attention work in LayoutLMv2?",
+    "answerable": false,
+    "answer_status": "partial",
+    "relevant_pages": [
+      13,
+      14
+    ],
+    "reference_answer": "The survey says LayoutLMv2 introduces spatial-aware self-attention and includes visual features in the input sequence, but does not describe how its attention mechanism computes spatial biases or weights.",
+    "evidence": [
+      {
+        "page": 13,
+        "text": "Specifically, LayoutLMv2 introduces a spatial-aware self-attention"
+      },
+      {
+        "page": 14,
+        "text": "mechanism, and uses visual features as part of the input sequence."
+      }
+    ]
+  },
+  {
+    "question": "How are CNNs applied to document layout analysis?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      3,
+      10
+    ],
+    "reference_answer": "CNNs handle document regions as object detection or pixel-level segmentation, recognizing headings, paragraphs, tables and other elements; Faster R-CNN is used for table detection.",
+    "evidence": [
+      {
+        "page": 3,
+        "text": "Document layout analysis can essentially be regarded as an object detection task for document images. Basic units such as headings, paragraphs, tables, figures and charts in the document are the objects that need to be detected and recognized. Yang et al. (2017a) regard document layout analysis as a pixel-level segmentation task, and used convolutional neural networks for pixel classification to achieve good results."
+      },
+      {
+        "page": 3,
+        "text": "Schreiber et al. (2017) first apply the Faster R-CNN model to table detection and recognition in document layout analysis as shown in Figure 2"
+      },
+      {
+        "page": 10,
+        "text": "Yang et al. (2017b) treat the document semantic structure analysis task as a pixel-by-pixel classification problem. They propose a multimodal neural network that considers both visual and textual information. Viana & Oliveira (2017) propose a lightweight model for document layout analysis of mobile and cloud services. This model uses the one-dimensional information of the image for inference, and achieves higher accuracy compared with the model that uses the two-dimensional information. Chen et al. (2017) introduce a page segmentation method of handwritten historical document images based on CNN. Oliveira et al. (2018) propose a multi-task pixel-by-pixel prediction model based on CNN. Wick & Puppe (2018) propose a high-performance Fully Convolutional Neural Network (FCN) for historical document segmentation. Gr ̈uning et al. (2019) propose a two-stage text line detection method for historical documents. Soto & Yoo (2019) incorporate contextual information into the Faster R-CNN model."
+      }
+    ]
+  },
+  {
+    "question": "How are OCR text blocks converted into a graph?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      4
+    ],
+    "reference_answer": "OCR extracts text blocks with text and coordinates; each is a node in a fully connected directed graph, with Bi-LSTM node features and distance/aspect-ratio edge features.",
+    "evidence": [
+      {
+        "page": 4,
+        "text": "As shown in Figure 3, each image is passed through the OCR system to obtain a set of text blocks, each of which contains information about its coordinates in the image with the text content. This work constitutes this set of text blocks as a fully connected directed graph, i.e., each text block constitutes a node, and each node is connected to all other nodes."
+      },
+      {
+        "page": 4,
+        "text": "The initial features of the nodes are obtained from the text content of the text blocks by Bi-LSTM encoding. The initial features of the edges are the relative distance between the neighboring text blocks and the current text block and the aspect ratio of these two text blocks."
+      }
+    ]
+  },
+  {
+    "question": "How do graph convolutional networks improve information extraction?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      4,
+      5,
+      12
+    ],
+    "reference_answer": "Graph convolutions operate on node-edge-node triplets and attention aggregates weighted features; multilayer convolution builds high-level representations. GCNs improve extraction by modeling text layout.",
+    "evidence": [
+      {
+        "page": 4,
+        "text": "Unlike other graph convolution models that only convolve on nodes, this work focuses more on the ”individual-relationship-individual” ternary feature set in information extraction, so convolution is performed on the ”node-edge-node” ternary feature set. In addition, the self-attention mechanism allows the network to select more noteworthy information in all directed triads in fully connected directed graphs and aggregate the weighted features. The initial node features and edge features are convolved in multiple layers to obtain the high-level representations of nodes and edges."
+      },
+      {
+        "page": 5,
+        "text": "significantly outperforms the Bi-LSTM+CRF models. In addition, experiments have shown that visual information plays a major role, increasing the discrimination of texts with similar semantics."
+      },
+      {
+        "page": 12,
+        "text": "Wei et al. (2020) use Graph Convolutional Networks (GCN) to model the text layout based on the output of the pre-trained models, which improves information extraction."
+      }
+    ]
+  },
+  {
+    "question": "What role do Transformer architectures play in Document AI?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      5,
+      6,
+      13
+    ],
+    "reference_answer": "Transformers enable contextualized sequence modeling, transfer learning and joint modeling of text, layout and visual features. General document pre-training transfers to multiple downstream tasks.",
+    "evidence": [
+      {
+        "page": 13,
+        "text": "The success of Transformer (Vaswani et al., 2017) in transfer learning proves the importance of deep contextualization for sequence modeling for both NLP and CV problems. Therefore, it is obvious to jointly learn different modalities such as text, layout and visual information in a single framework."
+      },
+      {
+        "page": 5,
+        "text": "To leverage the layout and visual information, Xu et al. (2020) propose a general document pretraining model LayoutLM (Xu et al., 2020), as shown in Figure 4. Two new embedding layers, 2-D position embedding and image embedding are added on the basis of the existing pre-trained model, so that the document structure and visual information can be effectively combined."
+      },
+      {
+        "page": 6,
+        "text": "Experiments show that pre-training with layout and visual information can be effectively transferred to downstream tasks. Significant accuracy improvements are achieved in multiple downstream tasks. Different from the convolutional neural networks and graph neural networks, the advantage of the general document-level pre-training model is that it can support different types of downstream applications."
+      }
+    ]
+  },
+  {
+    "question": "How is multimodal information incorporated into document pre-training?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      5,
+      13,
+      14
+    ],
+    "reference_answer": "Multimodal pre-training jointly learns text, layout and visual information with cross-modal alignment; models can use positional embeddings, visual features and shared training tasks such as text-image alignment and matching.",
+    "evidence": [
+      {
+        "page": 13,
+        "text": "Visually-rich documents mainly involve three modalities: text, layout, and visual information, and these modalities have a natural alignment in visually-rich documents. Therefore, it is vital to model document representations and achieve cross-modal alignment through pre-training."
+      },
+      {
+        "page": 5,
+        "text": "To leverage the layout and visual information, Xu et al. (2020) propose a general document pretraining model LayoutLM (Xu et al., 2020), as shown in Figure 4. Two new embedding layers, 2-D position embedding and image embedding are added on the basis of the existing pre-trained model, so that the document structure and visual information can be effectively combined."
+      },
+      {
+        "page": 13,
+        "text": "LayoutLM does not introduce document visual information in the pre-training process, so the accuracy is not satisfactory on tasks that require strong visual perception such as DocVQA. In response to this problem, LayoutLMv2 (Xu et al., 2021a) integrates visual information into the pre-training process, which greatly improves the visual understanding capability."
+      },
+      {
+        "page": 14,
+        "text": "For the pre-training objectives, LayoutLMv2 proposes “Text-Image Alignment” and “Text-Image Matching” tasks in addition to Masked Visual-Language Modeling."
+      },
+      {
+        "page": 14,
+        "text": "The position information is added to the image and text information separately and passed to the Transformer layer separately. Under this mechanism, high-resolution image information was obtained while the input sequence was shortened. Meanwhile, different modalities are aligned through position information so that the model could better learn the cross-modal relationship of visually-rich documents."
+      }
+    ]
+  },
+  {
+    "question": "What pre-training objectives are used in LayoutLMv2?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      14
+    ],
+    "reference_answer": "LayoutLMv2 uses masked visual-language modeling, text-image alignment, and text-image matching.",
+    "evidence": [
+      {
+        "page": 14,
+        "text": "For the pre-training objectives, LayoutLMv2 proposes “Text-Image Alignment” and “Text-Image Matching” tasks in addition to Masked Visual-Language Modeling."
+      }
+    ]
+  },
+  {
+    "question": "How does document visual question answering differ from traditional VQA?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      12,
+      13
+    ],
+    "reference_answer": "Unlike conventional VQA, document VQA relies strongly on OCR text. It can extract an answer span or generate an abstract answer depending on the dataset.",
+    "evidence": [
+      {
+        "page": 12,
+        "text": "Different from the traditional VQA task, textual information in document VQA plays a key role in this task, so existing representative methods all take the texts obtained by OCR of document images as the inputs."
+      },
+      {
+        "page": 13,
+        "text": "For the DocVQA data, most of the answers to questions exist as text fragments in the document text, so mainstream methods have modeled it as the Machine Reading Comprehension (MRC) problem. By providing the model with visual features and document texts, the model extracts text fragments from the given document according to the question as the corresponding answer. For the VisualMRC dataset, the answer to the question usually does not literally appear in the document text fragment and a longer abstract answer is required. Therefore, a feasible method is to use a text generation approach to generate answers to the questions."
+      }
+    ]
+  },
+  {
+    "question": "Why is document layout information important in addition to text?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      4,
+      5,
+      6
+    ],
+    "reference_answer": "Layout encodes spatial semantic relationships, such as key-value pairs and tables, and supplies information complementary to text.",
+    "evidence": [
+      {
+        "page": 5,
+        "text": "In many cases, the spatial relationship of text blocks in a document usually contains rich semantic information. For instance, forms are usually displayed in the form of key-value pairs. Typically, the arrangement of key-value pairs is usually in the left-right order or the up-down order. Similarly, in a tabular document, the text blocks are usually arranged in a grid layout and the header usually appears in the first column or row. This layout invariance among different document types is a critical property for general-purpose pre-training. Through pre-training, the position information that is naturally aligned with the text can provide richer semantic information for downstream tasks."
+      },
+      {
+        "page": 6,
+        "text": "Unlike traditional pure text information extraction, the construction of the document turns the text from a one-dimensional sequential arrangement into a two-dimensional spatial arrangement. This makes text information, visual information and layout information extremely important influencing factors in visual information extraction."
+      },
+      {
+        "page": 4,
+        "text": "Visually rich documents refers to the text data whose semantic structure is not only determined by the content of the text, but also related to visual elements such as layout, typesetting formats as well as table/figure structures."
+      }
+    ]
+  },
+  {
+    "question": "What are the limitations of traditional document information extraction methods?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      1,
+      2,
+      4
+    ],
+    "reference_answer": "Traditional text-only methods overlook visual/layout semantics; rule-based approaches require labor and do not scale, and traditional supervised approaches require designed features and labeled data with high adaptation costs.",
+    "evidence": [
+      {
+        "page": 4,
+        "text": "Traditional information extraction focuses on extracting entity and relationship information from plain text, but less research has been done on visually rich documents. Visually rich documents refers to the text data whose semantic structure is not only determined by the content of the text, but also related to visual elements such as layout, typesetting formats as well as table/figure structures."
+      },
+      {
+        "page": 1,
+        "text": "However, traditional rulebased methods often require large labor costs, and these manually summarized rules are not scalable. Therefore, researchers have begun to adopt methods based on statistical machine learning."
+      },
+      {
+        "page": 2,
+        "text": "Although annotated data is leveraged for supervised learning and previous methods can bring a certain degree of performance improvement, the general usability is often not satisfactory due to the lack of customized rules and the number of training samples. Additionally, the migration and adaptation costs for different types of documents are relatively high, making previous approaches not practical for widespread commercial use."
+      }
+    ]
+  },
+  {
+    "question": "How do task-specific models differ from general-purpose pre-trained models?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      6,
+      10,
+      13
+    ],
+    "reference_answer": "Task-specific models target individual tasks and often rely on limited labeled data and single modalities; general-purpose models pre-train jointly on unlabeled multimodal data and support several downstream tasks.",
+    "evidence": [
+      {
+        "page": 10,
+        "text": "In this section, we divide the existing models into two parts: deep learning models for specific tasks and general-purpose pre-trained models that support a variety of downstream tasks."
+      },
+      {
+        "page": 13,
+        "text": "Although the above methods achieve good performance on document understanding tasks, these methods usually have two limitations: 1) The models often rely on limited labeled data, while neglecting a large amount of knowledge in unlabeled data. On one hand, for document understanding tasks such as information extraction, human annotation of data is expensive and time-consuming. On the other hand, due to the extensive use of visually-rich documents in the real world, there are a large number of unlabeled documents, and these large amounts of unlabeled data can be leveraged for self-supervised pre-training."
+      },
+      {
+        "page": 13,
+        "text": "Existing models for specific tasks usually only use pre-trained CV models or NLP models to obtain the knowledge from the corresponding modality due to the limitation of data, and most of the work only uses information from a single modality or simple combination of features rather than the deep fusion."
+      },
+      {
+        "page": 6,
+        "text": "Different from the convolutional neural networks and graph neural networks, the advantage of the general document-level pre-training model is that it can support different types of downstream applications."
+      }
+    ]
+  },
+  {
+    "question": "What challenges arise when processing visually rich documents?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      1,
+      2,
+      3,
+      13,
+      14
+    ],
+    "reference_answer": "Challenges include varied and complex layouts, low-quality scans, long multi-page documents, mismatch between training and real-world data, limited labels and computing resources, and multimodal fusion.",
+    "evidence": [
+      {
+        "page": 1,
+        "text": "Due to the diversity of layouts and formats, low-quality scanned document images, and the complexity of the template structure, Document AI is a very challenging task and has attracted widespread attention in related research areas."
+      },
+      {
+        "page": 2,
+        "text": "First, due to the limitation of the input length of current large-scale pre-trained language models, they usually need to truncate documents into several parts to be input to the model for processing, which poses a great challenge for the multi-page and cross-page understanding of complex long documents."
+      },
+      {
+        "page": 3,
+        "text": "from the scanning equipment, crumpled paper and random placement, poor performance is observed and more data synthesis/augmentation techniques are needed to help existing models improve the performance. Third, the current Document AI tasks are often trained independently, and the correlation between different tasks has not been effectively leveraged. For instance, visual information extraction and document visual question answering have some common semantic representations, which can be better solved by using a multi-task learning framework. Finally, the pre-trained Document AI models also encountered the problem of insufficient computing resources and labeled training samples in practical applications. Therefore, model compression, few-shot learning and zero-shot learning are important research directions at present and have great practical values."
+      },
+      {
+        "page": 13,
+        "text": "Visually-rich documents not only contain a lot of text information, but also rich layout and visual information. Existing models for specific tasks usually only use pre-trained CV models or NLP models to obtain the knowledge from the corresponding modality due to the limitation of data, and most of the work only uses information from a single modality or simple combination of features rather than the deep fusion."
+      },
+      {
+        "page": 14,
+        "text": "For markup language based documents, the 2D layout information does not exist in an explicit format but usually needs to be dynamically rendered for different devices, e.g. mobile/tablet/desktop, which makes current layout-based pre-trained models difficult to apply."
+      }
+    ]
+  },
+  {
+    "question": "How do visual features and textual features complement each other?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      5,
+      11
+    ],
+    "reference_answer": "Visual cues disambiguate text and give global structure; text adds semantics to visual representations. Models fuse contextual text and CNN image features or align modalities through positions.",
+    "evidence": [
+      {
+        "page": 5,
+        "text": "In addition, experiments have shown that visual information plays a major role, increasing the discrimination of texts with similar semantics. Text information also plays a certain auxiliary role to visual information."
+      },
+      {
+        "page": 5,
+        "text": "For visually-rich documents, in addition to positional information, the visual information presented with the text can also help downstream tasks, such as font types, sizes, styles and other visuallyrich formats. For instance, in forms, the key part of a key-value pair is usually given in bold form. In general documents, the title of the article will usually be enlarged and bold, and the nouns of special concepts will be displayed in italics, etc. For document-level tasks, the overall visual signals can provide global structural information, and there is a clear visual difference between different document types, such as a personal resume and a scientific paper. The visual features displayed in these visually-rich documents can be extracted by visual encoders and combined into the pre-training stage, thereby effectively improving downstream tasks."
+      },
+      {
+        "page": 11,
+        "text": "Considering that text information also plays an important role in visual information extraction, the typical framework is to treat document images as a pixel grid and add text features to the visual feature map to obtain a better representation."
+      },
+      {
+        "page": 11,
+        "text": "ViBERTgrid (Lin et al., 2021) fuses the text features from BERT with the image features from the CNN model, thus obtaining better results."
+      }
+    ]
+  },
+  {
+    "question": "What are the main limitations and open challenges in Document AI?",
+    "answerable": true,
+    "answer_status": "full",
+    "relevant_pages": [
+      2,
+      3,
+      16
+    ],
+    "reference_answer": "Open problems include multi-page/cross-page understanding, real-world data quality, insufficient multi-task integration, limited computing and training samples, few-/zero-shot learning, OCR accuracy and incorporating human knowledge.",
+    "evidence": [
+      {
+        "page": 2,
+        "text": "First, due to the limitation of the input length of current large-scale pre-trained language models, they usually need to truncate documents into several parts to be input to the model for processing, which poses a great challenge for the multi-page and cross-page understanding of complex long documents. Second, due to the quality mismatch between annotated training data"
+      },
+      {
+        "page": 3,
+        "text": "from the scanning equipment, crumpled paper and random placement, poor performance is observed and more data synthesis/augmentation techniques are needed to help existing models improve the performance. Third, the current Document AI tasks are often trained independently, and the correlation between different tasks has not been effectively leveraged. For instance, visual information extraction and document visual question answering have some common semantic representations, which can be better solved by using a multi-task learning framework. Finally, the pre-trained Document AI models also encountered the problem of insufficient computing resources and labeled training samples in practical applications. Therefore, model compression, few-shot learning and zero-shot learning are important research directions at present and have great practical values."
+      },
+      {
+        "page": 16,
+        "text": "For future research, in addition to the multi-page/cross-page problems, uneven quality of training data, weak multi-task relevance, and few-shot and zero-shot learning, we also need to pay special attention to the relationship between OCR with Document AI tasks, since the input of Document AI applications usually comes from automatic OCR models. The accuracy of text recognition often has a great impact on downstream tasks. In addition, how to combine Document AI technology with existing human knowledge especially manual document processing skills, is an interesting research topic worth exploring in the future."
+      }
+    ]
+  },
+  {
+    "question": "What exact GPU hardware was used to train every model discussed in the paper?",
+    "answerable": false,
+    "answer_status": "unanswerable",
+    "relevant_pages": [],
+    "reference_answer": "The survey does not provide the exact GPU hardware used to train every model discussed.",
+    "evidence": []
+  }
+]

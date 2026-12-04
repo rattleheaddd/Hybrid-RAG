@@ -57,20 +57,20 @@ if __name__ == "__main__":
     ]
     model = AutoModel.from_pretrained("intfloat/multilingual-e5-small", device_map="cuda", local_files_only=True)
     tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_files_only=True)
-    prep = TextPreparer(tokenizer=tokenizer, chunk_size=128, overlap=32)
+    prep = TextPreparer(tokenizer=tokenizer, chunk_size=256, overlap_size=50)
     chunks = prep.prepare("docs/document.pdf")
     embed = E5Embedder(model=model, tokenizer=tokenizer, batch_size=16)
     chunk_embeddings = embed.embed_chunks(chunks)
     bm25_retriever = BM25Retriever(chunks=chunks)
     semantic_retriever = InMemoryRetriever(chunks, chunk_embeddings)
     hybrid_retriever = HybridRetriever(semantic_retriever, bm25_retriever)
-    llm = LocalModel(model="qwen3:4b-instruct")
+    # llm = LocalModel(model="qwen3:4b-instruct")
 
     model_rerank = CrossEncoder(
         "BAAI/bge-reranker-v2-m3",
         device="cuda",
         max_length=512,
-        local_files_only=True
+        local_files_only=False
     )
 
     reranker = CrossEncoderReranker(model_rerank)
@@ -86,7 +86,7 @@ if __name__ == "__main__":
             candidate_k=20
         )
 
-        results = reranker.rerank(
+        reranked = reranker.rerank(
             question,
             candidates,
             k=5
@@ -94,9 +94,12 @@ if __name__ == "__main__":
 
         test_results.append({
             "question": question,
-            "retrieved_ids": [r["chunk_id"] for r in results],
-            "answer": llm.generate_answer(build_context(results), question)
+            "retrieved_ids": [r["chunk_id"] for r in reranked],
+            "retrieved_chunks": [
+                {"page": r["page"], "text": r["text"]}
+                for r in reranked
+            ]
         })
 
-        with open("evaluation_jsons/evaluation_e5_hybrid_bge_reranked.json", "w", encoding="utf-8") as f:
+        with open("evaluation_jsons/evaluation_e5_hybrid_block_overlap50_bge.json", "w", encoding="utf-8") as f:
             json.dump(test_results, f, ensure_ascii=False, indent=2)
