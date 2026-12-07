@@ -191,14 +191,7 @@ if __name__ == "__main__":
     test_cases_bge = build_test_cases(ground_truth, bge_retrieval_results)
     test_cases_no_bge = build_test_cases(ground_truth, no_bge_retrieval_results)
 
-    from collections import Counter
-
-    errors = analyze_retrieval_errors(
-        test_cases_bge,
-        no_bge_retrieval_results,
-        chunks,
-        k=5
-    )
-
-    print("Total errors:", len(errors))
-    print(Counter(error["error_type"] for error in errors))
+    for k in (1, 3, 5):
+        for label, cases in [("Hybrid", test_cases_no_bge), ("Hybrid + BGE", test_cases_bge)]:
+            print(label, evaluate(cases, k))
+            print(label, evaluate_evidence(cases, k))

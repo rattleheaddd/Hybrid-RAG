@@ -123,10 +123,8 @@ class TextPreparer:
                 )
 
                 if actual_tokens > self.chunk_size:
-                    print(
-                        f"Chunk exceeds limit: "
-                        f"{actual_tokens} > {self.chunk_size}"
-                    )
+                    # Keep the complete body if re-tokenization expands the overlap.
+                    text = chunk["text"]
                 results.append({
                     "page": chunk["page"],
                     "section": section,
@@ -136,6 +134,9 @@ class TextPreparer:
             else:
                 results.append(chunk.copy())
 
+        for chunk in results:
+            if len(self.tokenizer.encode(chunk["text"], add_special_tokens=False)) > self.chunk_size:
+                raise ValueError(f"Base chunk exceeds token limit on page {chunk['page']}")
         return results
 
     def split_long_block(self, segmenter, block: dict, section_path: list[str]) -> list[dict]:

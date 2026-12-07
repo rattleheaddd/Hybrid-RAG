@@ -1,17 +1,14 @@
+from pathlib import Path
 from textpreparer import TextPreparer
 from e5_embedder import E5Embedder
-from llm import LocalModel
 from transformers import AutoTokenizer, AutoModel
-from context import build_context
-from semantic_retriever import InMemoryRetriever
 from bm25_retriever import BM25Retriever
-from evaluation import evaluate, recall_at_k, reciprocal_rank
 from hybrid_retriever import HybridRetriever
 from semantic_retriever import InMemoryRetriever
-from sentence_transformers import SentenceTransformer
 from cross_encoder import CrossEncoderReranker
 from sentence_transformers import CrossEncoder
 import json
+from pg_retriever import PgVectorRetriever
 
 if __name__ == "__main__":
     questions = [
@@ -57,24 +54,34 @@ if __name__ == "__main__":
     ]
     model = AutoModel.from_pretrained("intfloat/multilingual-e5-small", device_map="cuda", local_files_only=True)
     tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_files_only=True)
-    prep = TextPreparer(tokenizer=tokenizer, chunk_size=256, overlap_size=50)
-    chunks = prep.prepare("docs/document.pdf")
+    semantic_retriever = PgVectorRetriever("postgresql://postgres:postgres@localhost:5433/rag")
+    chunks = semantic_retriever.load_chunks()
+    bm25_retriever = BM25Retriever(chunks=chunks)
     embed = E5Embedder(model=model, tokenizer=tokenizer, batch_size=16)
     chunk_embeddings = embed.embed_chunks(chunks)
     bm25_retriever = BM25Retriever(chunks=chunks)
-    semantic_retriever = InMemoryRetriever(chunks, chunk_embeddings)
+    semantic_retriever = PgVectorRetriever("postgresql://postgres:postgres@localhost:5433/rag")
+    semantic_retriever.index(chunks, chunk_embeddings)
     hybrid_retriever = HybridRetriever(semantic_retriever, bm25_retriever)
-    # llm = LocalModel(model="qwen3:4b-instruct")
 
     model_rerank = CrossEncoder(
         "BAAI/bge-reranker-v2-m3",
         device="cuda",
         max_length=512,
-        local_files_only=False
+        local_files_only=True
     )
 
     reranker = CrossEncoderReranker(model_rerank)
+    
     test_results = []
+    hybrid_results = []
+
+    def snapshot(question, results):
+        return {
+            "question": question,
+            "retrieved_ids": [r["chunk_id"] for r in results],
+            "retrieved_chunks": [{"page": r["page"], "text": r["text"]} for r in results],
+        }
 
     for question in questions:
         question_embedding = embed.embed_query(question)
@@ -92,14 +99,13 @@ if __name__ == "__main__":
             k=5
         )
 
-        test_results.append({
-            "question": question,
-            "retrieved_ids": [r["chunk_id"] for r in reranked],
-            "retrieved_chunks": [
-                {"page": r["page"], "text": r["text"]}
-                for r in reranked
-            ]
-        })
+        hybrid_results.append(snapshot(question, candidates))
+        test_results.append(snapshot(question, reranked))
 
-        with open("evaluation_jsons/evaluation_e5_hybrid_block_overlap50_bge.json", "w", encoding="utf-8") as f:
-            json.dump(test_results, f, ensure_ascii=False, indent=2)
+    output = Path("evaluation_jsons")
+    output.mkdir(exist_ok=True)
+    for suffix, rows in [("", hybrid_results), ("_bge", test_results)]:
+        path = output / f"evaluation_e5_hybrid_block_overlap50{suffix}.json"
+        temp = path.with_suffix(".json.tmp")
+        temp.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp.replace(path)

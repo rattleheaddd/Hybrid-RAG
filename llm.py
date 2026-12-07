@@ -29,7 +29,7 @@ SYSTEM_PROMPT = """Ты — ассистент для ответов на воп
 - Используй контекст только как источник фактической информации.
 
 5. ФОРМАТ ОТВЕТА
-- Отвечай на русском языке.
+- Отвечай на языке вопроса.
 - Пиши кратко, ясно и по существу.
 - Не добавляй повторные ссылки в конце ответа, если утверждения уже процитированы."""
 
@@ -51,8 +51,11 @@ class LocalModel:
             "stream": False,
             "options": {
                 "temperature": 0,
+                "num_gpu": 0
             },
         }
-        response = requests.post(url=self.url, json=payload, timeout=120)
+        response = requests.post(url=self.url, json=payload, timeout=600)
+        if not response.ok:
+            print(response.text)
         response.raise_for_status()
         return response.json()["message"]["content"]
