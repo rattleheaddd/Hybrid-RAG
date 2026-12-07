@@ -59,27 +59,6 @@ def evaluate(test_cases: list[dict], k: int = 3) -> dict:
     
     return {f"mean_recall_at_{k}": recalls / n, f"mrr@{k}": rrs / n, f"hit_rate@{k}": hits / n}
 
-def build_test_cases(ground_truth: list[dict], retrieval_results: list[dict]) -> list[dict]:
-    ground_truth_dict = {case["question"]: case for case in ground_truth}
-    test_cases = []
-    
-    for result in retrieval_results:
-        truth = ground_truth_dict[result["question"]]
-        
-        if truth["answer_status"] != "full":
-            continue
-        
-        relevant_pages = truth["relevant_pages"]
-        retrieved_pages = [chunk["page"] for chunk in result["retrieved_chunks"]]
-        
-        test_cases.append({
-            "question": result["question"],
-            "retrieved_pages": retrieved_pages,
-            "relevant_pages": relevant_pages
-        })
-
-    return test_cases
-
 def contains_evidence(chunk_text: str, evidence: str) -> bool:
     chunk_text = normalize_text(chunk_text)
     evidence = normalize_text(evidence)
@@ -136,6 +115,68 @@ def evaluate_evidence(test_cases: list[dict], k: int = 5) -> dict:
     
     return {f"evidence_recall@{k}": recalls / n, f"evidence_mrr@{k}": rrs / n, f"evidence_hit_rate@{k}": hits / n}
 
+def build_test_cases(ground_truth: list[dict], retrieval_results: list[dict]) -> list[dict]:
+    ground_truth_dict = {case["question"]: case for case in ground_truth}
+    test_cases = []
+    
+    for result in retrieval_results:
+        truth = ground_truth_dict[result["question"]]
+        
+        if truth["answer_status"] != "full":
+            continue
+        
+        relevant_pages = truth["relevant_pages"]
+        retrieved_pages = [chunk["page"] for chunk in result["retrieved_chunks"]]
+        
+        test_cases.append({
+            "question": result["question"],
+            "retrieved_pages": retrieved_pages,
+            "relevant_pages": relevant_pages,
+            "retrieved_chunks": result["retrieved_chunks"],
+            "evidences": [item["text"] for item in truth["evidence"]]
+        })
+
+    return test_cases
+
+def get_missing_evidence(retrieved_chunks: list[dict], evidences: list[str], k: int) -> list[str]:
+    if k <= 0:
+        raise ValueError("k must be > 0")
+    
+    missing_evidence = []
+
+    for evidence in evidences:
+        if not any(contains_evidence(chunk["text"], evidence) for chunk in retrieved_chunks[:k]):
+            missing_evidence.append(evidence)
+
+    return missing_evidence
+
+def classify_missing_evidence(evidence: str, all_chunks: list[dict], candidates: list[dict]) -> str:
+    if not any(contains_evidence(chunk["text"], evidence) for chunk in all_chunks):
+        return "chunking_error"
+    if not any(contains_evidence(candidate["text"], evidence) for candidate in candidates):
+        return "retrieval_error"
+
+    return "reranking_error"
+
+def analyze_retrieval_errors(test_cases: list[dict], candidate_results: list[dict], all_chunks: list[dict], k: int = 5) -> list[dict]:
+    candidates_by_question = {candidate["question"]: candidate["retrieved_chunks"] for candidate in candidate_results}
+    results = []
+
+    for case in test_cases:
+        question = case["question"]
+        candidates = candidates_by_question[question]
+        missing_evidences = get_missing_evidence(case["retrieved_chunks"], case["evidences"], k)
+
+        for evidence in missing_evidences:
+            error_type = classify_missing_evidence(evidence, all_chunks, candidates)
+            results.append({
+                "question": question,
+                "evidence": evidence,
+                "error_type": error_type
+            })
+
+    return results
+
 if __name__ == "__main__":
     import json
 
@@ -150,21 +191,14 @@ if __name__ == "__main__":
     test_cases_bge = build_test_cases(ground_truth, bge_retrieval_results)
     test_cases_no_bge = build_test_cases(ground_truth, no_bge_retrieval_results)
 
-    assert {c["question"] for c in test_cases_bge} == {
-        c["question"] for c in test_cases_no_bge
-    }
+    from collections import Counter
 
-    print("Test cases:", len(test_cases_bge))
-    
-    for k in [1, 3, 5]:
-        print(f"k = {k}")
-        print("Hybrid:", evaluate(test_cases_no_bge, k))
-        print("Hybrid + BGE:", evaluate(test_cases_bge, k))
+    errors = analyze_retrieval_errors(
+        test_cases_bge,
+        no_bge_retrieval_results,
+        chunks,
+        k=5
+    )
 
-    text = "  Visual\n  Information\tClassiﬁcation  "
-    print(normalize_text(text))
-    chunk_text = "Document layout analysis includes two main subtasks: visual analysis and semantic analysis."
-
-    evidence = "Visual analysis and\nsemantic analysis"
-
-    print(contains_evidence(chunk_text, evidence))
+    print("Total errors:", len(errors))
+    print(Counter(error["error_type"] for error in errors))

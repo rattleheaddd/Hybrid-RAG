@@ -260,11 +260,35 @@ class TextPreparer:
         chunks = self.chunk_blocks(segmenter, blocks)
         chunks = self.add_overlap(segmenter, chunks)
 
-        return chunks
+        return chunks   
 
 if __name__ == "__main__":
     from transformers import AutoTokenizer
+    import json
+    from evaluation import build_test_cases, analyze_retrieval_errors
 
-    tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_Files_only=True)
-    prep = TextPreparer(tokenizer)
+    tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small", local_files_only=True)
+    prep = TextPreparer(tokenizer=tokenizer, chunk_size=256, overlap_size=50)
     chunks = prep.prepare("docs/document.pdf")
+
+    with open("evaluation_jsons/ground_truth.json", "r", encoding="utf-8") as f:
+        ground_truth = json.load(f)
+    with open("evaluation_jsons/evaluation_e5_hybrid_block_overlap50_bge.json", "r", encoding="utf-8") as f:
+        bge_retrieval_results = json.load(f)
+    with open("evaluation_jsons/evaluation_e5_hybrid_block_overlap50.json", "r", encoding="utf-8") as f:
+        no_bge_retrieval_results = json.load(f)
+        
+    test_cases_bge = build_test_cases(ground_truth, bge_retrieval_results)
+    test_cases_no_bge = build_test_cases(ground_truth, no_bge_retrieval_results)
+
+    from collections import Counter
+
+    errors = analyze_retrieval_errors(
+        test_cases_bge,
+        no_bge_retrieval_results,
+        chunks,
+        k=5
+    )
+
+    print("Total errors:", len(errors))
+    print(Counter(error["error_type"] for error in errors))
